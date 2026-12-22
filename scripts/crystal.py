@@ -1,7 +1,9 @@
-"""Generate assets/crystal.webp: a looping field of refracted crystal facets.
+"""Generate assets/crystal.webp: a looping vortex of refracted crystal facets.
 
-Triangle waves fold the plane into hard-edged facets; a streaked light field is
-sampled through them, once per color channel for chromatic aberration.
+The plane makes one full turn per loop while a twist, strongest at the center,
+winds it into a spiral and slow waves melt it. Triangle waves then fold it into
+hard-edged facets, and a streaked light field is sampled through them, once per
+color channel for chromatic aberration.
 
 Requires numpy and pillow. Usage: python scripts/crystal.py
 """
@@ -13,8 +15,10 @@ from PIL import Image, ImageFilter
 
 W, H = 880, 320
 SUPERSAMPLE = 2
-FRAMES, FRAME_MS = 120, 66
+FRAMES, FRAME_MS = 132, 80
 ZOOM = 3.1
+TWIST, TWIST_PULSE, TWIST_RADIUS = 5.5, 0.6, 1.6
+MELT = 0.38
 SEED = 3
 
 FREQ = np.array([0.45, 0.6, 0.85, 1.2, 1.7, 3.4, 8.5])
@@ -39,7 +43,19 @@ def triangle(x):
     return 2 * np.abs(2 * (x - np.floor(x + 0.5))) - 1
 
 
+def vortex(x, y, a):
+    r = np.hypot(x, y)
+    twist = (TWIST + TWIST_PULSE * np.sin(a)) * np.exp(-r / TWIST_RADIUS)
+    angle = a + twist
+    c, s = np.cos(angle), np.sin(angle)
+    x, y = x * c - y * s, x * s + y * c
+    x = x + MELT * np.sin(y * 1.9 + a) + MELT * 0.45 * np.sin(y * 4.3 - a)
+    y = y + MELT * np.sin(x * 1.7 - a) + MELT * 0.45 * np.sin(x * 4.7 + a)
+    return x, y
+
+
 def light(x, y, a):
+    x, y = vortex(x, y, a)
     for k in range(FOLDS):
         s = x * np.cos(FOLD_ANGLE[k]) + y * np.sin(FOLD_ANGLE[k])
         phase = PHASE[k] + SWAY[k] * np.sin(a + SWAY_PHASE[k])
@@ -56,6 +72,7 @@ def frame(index):
     a = 2 * np.pi * index / FRAMES
     w, h = W * SUPERSAMPLE, H * SUPERSAMPLE
     x, y = np.meshgrid((np.arange(w) - w / 2) / h * ZOOM, (np.arange(h) - h / 2) / h * ZOOM)
+    x, y = x.astype(np.float32), y.astype(np.float32)
     center = light(x, y, a)
     gy, gx = np.gradient(center)
     edge = np.clip(np.hypot(gx, gy) * 2 * SUPERSAMPLE, 0, 1) * center
@@ -74,5 +91,5 @@ if __name__ == "__main__":
         frames = [Image.fromarray(f) for f in pool.map(frame, range(FRAMES))]
     out = Path(__file__).resolve().parent.parent / "assets" / "crystal.webp"
     frames[0].save(out, save_all=True, append_images=frames[1:], duration=FRAME_MS,
-                   loop=0, quality=72, method=4)
+                   loop=0, quality=62, method=2)
     print(f"{out.name}: {out.stat().st_size / 1e6:.1f} MB, {FRAMES} frames")
