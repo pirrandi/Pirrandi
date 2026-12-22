@@ -49,5 +49,5 @@
 
 
 <p align="center">
-  <img src="assets/crystal.webp" alt="Animated abstract vortex of molten crystal in blue, violet and magenta" width="880"/>
+  <img src="assets/crystal.webp" alt="Animated abstract vortex of sharp crystal blades in blue, violet and magenta" width="880"/>
 </p>

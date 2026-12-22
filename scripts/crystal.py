@@ -1,9 +1,9 @@
 """Generate assets/crystal.webp: a looping vortex of refracted crystal facets.
 
-The plane makes one full turn per loop while a twist, strongest at the center,
-winds it into a spiral and slow waves melt it. Triangle waves then fold it into
-hard-edged facets, and a streaked light field is sampled through them, once per
-color channel for chromatic aberration.
+The plane makes one full turn per loop while a twist winds it into a spiral.
+Triangle waves fold it along that spiral into pointed, hard-edged blades, and a
+streaked light field is sampled through them, once per color channel for
+chromatic aberration.
 
 Requires numpy and pillow. Usage: python scripts/crystal.py
 """
@@ -15,10 +15,14 @@ from PIL import Image, ImageFilter
 
 W, H = 880, 320
 SUPERSAMPLE = 2
-FRAMES, FRAME_MS = 132, 80
+FRAMES, FRAME_MS = 200, 90
 ZOOM = 3.1
-TWIST, TWIST_PULSE, TWIST_RADIUS = 5.5, 0.6, 1.6
-MELT = 0.38
+TWIST, TWIST_PULSE, TWIST_RADIUS = 6.5, 0.5, 1.7
+SHATTER = 0.25
+BLADES = 0.8
+# Screen-space folds: angle, frequency, amplitude, sway
+SHARDS = ((0.5, 0.55, 0.34, 0.05), (2.0, 0.8, 0.26, 0.06), (1.2, 1.5, 0.13, 0.05), (2.7, 3.1, 0.06, 0.05))
+RIM = 1.0
 SEED = 3
 
 FREQ = np.array([0.45, 0.6, 0.85, 1.2, 1.7, 3.4, 8.5])
@@ -44,14 +48,18 @@ def triangle(x):
 
 
 def vortex(x, y, a):
-    r = np.hypot(x, y)
-    twist = (TWIST + TWIST_PULSE * np.sin(a)) * np.exp(-r / TWIST_RADIUS)
-    angle = a + twist
-    c, s = np.cos(angle), np.sin(angle)
-    x, y = x * c - y * s, x * s + y * c
-    x = x + MELT * np.sin(y * 1.9 + a) + MELT * 0.45 * np.sin(y * 4.3 - a)
-    y = y + MELT * np.sin(x * 1.7 - a) + MELT * 0.45 * np.sin(x * 4.7 + a)
-    return x, y
+    # A few straight folds keep the spiral from looking mechanical
+    for angle, freq, amp, sway in SHARDS:
+        c, s = np.cos(angle), np.sin(angle)
+        w = triangle((x * c + y * s) * freq + sway * np.sin(a + angle * 5)) * amp * SHATTER
+        x, y = x - w * s, y + w * c
+    # Fold radius and angle with triangle waves: blades with pointed tips
+    r, turn = np.hypot(x, y), np.arctan2(y, x) / (2 * np.pi)
+    swirl = TWIST * np.exp(-r / TWIST_RADIUS) / (2 * np.pi)
+    r = r * (1 + BLADES * (0.30 * triangle(5 * (turn + swirl)) + 0.13 * triangle(13 * (turn + swirl) + 0.3)))
+    angle = a + (TWIST + TWIST_PULSE * np.sin(a)) * np.exp(-r / TWIST_RADIUS)
+    angle = angle + 2 * np.pi * turn + BLADES * (0.30 * triangle(r * 0.9) + 0.10 * triangle(r * 2.6 + 0.2))
+    return r * np.cos(angle), r * np.sin(angle)
 
 
 def light(x, y, a):
@@ -76,14 +84,16 @@ def frame(index):
     center = light(x, y, a)
     gy, gx = np.gradient(center)
     edge = np.clip(np.hypot(gx, gy) * 2 * SUPERSAMPLE, 0, 1) * center
+    crease = np.clip(np.abs(np.gradient(gx, axis=1) + np.gradient(gy, axis=0)) * 9 * SUPERSAMPLE, 0, 1)
+    crease = 1 - 0.75 * RIM * crease * (center < 0.55)
     channels = []
     for shift, ramp, tint in zip((-0.007, 0, 0.007), RAMP, EDGE):
         level = light(x + shift, y, a) if shift else center
-        channels.append(np.interp(level, LEVELS, ramp) + edge * tint)
+        channels.append(np.interp(level, LEVELS, ramp) * crease + edge * tint * (1 + RIM))
     rgb = np.clip(np.stack(channels, -1), 0, 255).astype(np.uint8)
     image = Image.fromarray(rgb).resize((W, H), Image.LANCZOS)
-    glow = np.asarray(image.filter(ImageFilter.GaussianBlur(7)), np.float32)
-    return np.clip(np.asarray(image, np.float32) * 0.97 + glow * 0.24, 0, 255).astype(np.uint8)
+    glow = np.asarray(image.filter(ImageFilter.GaussianBlur(5)), np.float32)
+    return np.clip(np.asarray(image, np.float32) + glow * 0.16, 0, 255).astype(np.uint8)
 
 
 if __name__ == "__main__":
@@ -91,5 +101,5 @@ if __name__ == "__main__":
         frames = [Image.fromarray(f) for f in pool.map(frame, range(FRAMES))]
     out = Path(__file__).resolve().parent.parent / "assets" / "crystal.webp"
     frames[0].save(out, save_all=True, append_images=frames[1:], duration=FRAME_MS,
-                   loop=0, quality=62, method=2)
+                   loop=0, quality=35, method=2)
     print(f"{out.name}: {out.stat().st_size / 1e6:.1f} MB, {FRAMES} frames")
