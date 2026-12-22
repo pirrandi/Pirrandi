@@ -25,9 +25,12 @@
 
 <br>
 -->
+
+<!-- Tech stack rack, hidden: remove this comment to bring it back (scripts/stack.py)
 <p align="center">
   <img src="assets/stack.svg" alt="Tech stack: Python, Shell, PowerShell, C, C++, Burp Suite, Metasploit, Wireshark, Linux, Docker, Git, WireGuard, Raspberry Pi, Arduino, Wazuh, Microsoft Sentinel, Trend Vision One" width="880"/>
 </p>
+-->
 
 ##
 
