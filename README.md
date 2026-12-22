@@ -1,6 +1,15 @@
 <p align="center">
+  <picture>
+    <source srcset="https://github.com/Pirrandi/Pirrandi/raw/main/assets/crystal.avif" type="image/avif">
+    <img src="assets/crystal.webp" alt="Animated abstract vortex of sharp crystal blades in blue, violet and magenta" width="880"/>
+  </picture>
+</p>
+
+<!-- Previous header, hidden: remove this comment to bring it back (scripts/header.py)
+<p align="center">
   <img src="assets/header.svg" alt="Diego Valencia — Security Researcher / Pentester" width="880"/>
 </p>
+-->
 
 <!--
 <p align="center">
@@ -46,8 +55,3 @@
   </a>
 </p>
 -->
-
-
-<p align="center">
-  <img src="assets/crystal.webp" alt="Animated abstract vortex of sharp crystal blades in blue, violet and magenta" width="880"/>
-</p>
