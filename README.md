@@ -46,3 +46,8 @@
   </a>
 </p>
 -->
+
+
+<p align="center">
+  <img src="assets/crystal.webp" alt="Animated abstract crystal facets in blue, violet and magenta" width="880"/>
+</p>
